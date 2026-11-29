@@ -386,7 +386,7 @@ const SCREENS = {
    ${S.flash?`<p class="note" role="status">${S.flash}</p>`:""}`; },
  SOON(){ return `${topBar()}<h1 tabindex="-1">${t("soonTitle")}</h1><p class="sub">${t("soonSub")}</p>
    <button class="btn primary" type="button" onclick="home()">${t("home")}</button>`; },
- S2(){ const f=S.form, opt=(list,v)=>`<option value="" ${v?"":"selected"} disabled>${t("choose")}</option>`+list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("");
+ S2(){ const f=S.form, opt=(list,v)=>`<option value="" ${v?"":"selected"}>${t("choose")}</option>`+list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("");
    return `${topBar()}<h1 tabindex="-1">${t("s2Title")}</h1>
    ${S.remembered?`<p class="note">${t("remembered")}</p>`:""}
    <div class="field"><label for="c">${t("course")}</label><select id="c" dir="${S.lang==="ar"?"rtl":"ltr"}" onchange="S.form.course=this.value">${opt(["AI 418","CS 201","MATH 101"],f.course)}</select></div>
