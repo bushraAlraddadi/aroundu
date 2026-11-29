@@ -125,9 +125,9 @@ const T = {
   path:(c,a,b)=>`${c} · ${a} → ${b}`,
   s4Title:x=>`Ask Student ${x} to swap`, msgLabel:"Message (tap to edit)",
   msg:(c,a,b)=>`Hi! I'm in ${a} of ${c} and want ${b}. I saw you want the opposite. Would you like to swap?`,
-  send:"Send request", s4Note:"She gets this directly, not in a group. She sees your section, not your name, until she accepts.",
+  send:"Send request", s4Note:"They get this directly, not in a group. They see your section, not your name, until they accept.",
   sentTitle:"Request sent", waiting:x=>`Waiting for Student ${x} to reply…`, pending:"Pending · sent just now",
-  cancel:"Cancel request", sentNote:"We will notify you when she replies. Only she sees this request.",
+  cancel:"Cancel request", sentNote:"We will notify you when they reply. Only they see this request.",
   e1Tag:"Swap no longer available", e1Title:"This swap was just taken by another student.",
   e1Sub:"Student B still wants the same swap.", other:"See other matches", saved:"Your course and sections are saved.",
   s5Title:"Swap agreed", accepted:t=>`Noura accepted your request at ${t}.`,
@@ -195,12 +195,13 @@ const T = {
 
 /* ---------- state ---------- */
 const S = {
-  lang: load("lang","en"), screen:"S1", stack:[],
-  form: load("form",{course:"", mine:"", want:""}), remembered: !!localGet("form"),
+  lang: "en", screen:"S1", stack:[],
+  form: {course:"", mine:"", want:""}, remembered: false,
   smart:true, why:false, voiceOn:true,
   voice:{state:"idle", heard:"", result:null},
   sameErr:false, msg:"", timer:null, flash:""
 };
+try{localStorage.removeItem("aroundu_form");localStorage.removeItem("aroundu_lang")}catch(e){}
 function localGet(k){try{return localStorage.getItem("aroundu_"+k)}catch(e){return null}}
 function load(k,d){try{const v=localStorage.getItem("aroundu_"+k);return v?JSON.parse(v):d}catch(e){return d}}
 function save(k,v){try{localStorage.setItem("aroundu_"+k,JSON.stringify(v))}catch(e){}}
@@ -277,7 +278,7 @@ function voiceYes(){
   const r=S.voice.result;
   S.form={course:r.course||S.form.course, mine:r.mine||S.form.mine, want:r.want||S.form.want};
   S.voice={state:"idle",heard:"",result:null};
-  if(r.course && r.mine && r.want && r.mine!==r.want){ save("form",S.form); go(hasMatches()?"S3":"S3-0"); }
+  if(r.course && r.mine && r.want && r.mine!==r.want){ go(hasMatches()?"S3":"S3-0"); }
   else go("S2");
 }
 function voiceEdit(){
@@ -299,7 +300,7 @@ function go(screen, push=true){
 }
 function back(){ clearTimeout(S.timer); const p=S.stack.pop(); if(p){ S.screen=p; S.voice.state="idle"; render(true);} }
 function home(){ S.stack=[]; go("S1",false); }
-function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; save("lang",S.lang); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
+function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
 function announce(msg){ const l=document.getElementById("live"); l.textContent=""; setTimeout(()=>l.textContent=msg,50); }
 
 /* ---------- icons ---------- */
@@ -393,7 +394,7 @@ const SCREENS = {
    <div class="field"><label for="w">${t("want")}</label><select id="w" dir="${S.lang==="ar"?"rtl":"ltr"}" onchange="S.form.want=this.value" ${S.sameErr?'aria-invalid="true" aria-describedby="werr"':""}>${opt(["L01","L02","L03"],f.want)}</select>
      ${S.sameErr?`<p class="error-text" id="werr" role="alert">${I.warn}${S.sameErr==="empty"?t("emptyErr"):t("sameErr")}</p>`:""}</div>
    <p class="note">${t("s2Note")}</p>
-   <button class="btn primary" type="button" onclick="if(!S.form.course||!S.form.mine||!S.form.want){S.sameErr='empty';render();}else if(S.form.mine===S.form.want){S.sameErr=true;render();}else{save('form',S.form);S.remembered=true;go(hasMatches()?'S3':'S3-0');}">${t("find")}</button>
+   <button class="btn primary" type="button" onclick="if(!S.form.course||!S.form.mine||!S.form.want){S.sameErr='empty';render();}else if(S.form.mine===S.form.want){S.sameErr=true;render();}else{go(hasMatches()?'S3':'S3-0');}">${t("find")}</button>
    ${voicePanel()}`; },
  S3(){ const list=ordered(MATCHES);
    return `${topBar()}<h1 tabindex="-1">${t("s3Title")(2)}</h1>
