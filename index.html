@@ -100,7 +100,7 @@ const T = {
   s1Title:"What do you need?", s1Sub:"Find the right person on campus.",
   swap:"Swap a section", need:"Need something now", lost:"Lost & found",
   voiceTitle:"Or just say it", micBtn:"Tap and say what you need", micListening:"Listening… speak now",
-  micExample:'Example: "I want to move from L02 to L01 in AI 418"',
+  micExample:'Example: "I want to move from L01 to L03 in CS 201"',
   voiceSwitch:"Voice", voiceOff:"Voice is off. Use the buttons or the form.",
   noVoice:"Voice works in Chrome. You can type it here or use the form.",
   typeLabel:"Or type it", typeBtn:"Go",
@@ -112,7 +112,7 @@ const T = {
   soonTitle:"Coming soon", soonSub:"This part of AroundU is not in this prototype. Try “Swap a section”.", home:"Back to home",
   s2Title:"Swap a section", course:"Course", mine:"My section", want:"Section I want",
   s2Note:"Only students who want the opposite swap will see this.", find:"Find students",
-  sameErr:"Your section and the section you want are the same. Choose a different one.",
+  sameErr:"Your section and the section you want are the same. Choose a different one.", choose:"Choose…", emptyErr:"Please choose the course and both sections.",
   remembered:"Filled from your last request.",
   s3Title:n=>n===1?"1 student wants this swap":`${n} students want this swap`,
   wants:(a,b)=>`wants ${a} → ${b}`, student:x=>`Student ${x}`,
@@ -148,7 +148,7 @@ const T = {
   s1Title:"كيف نساعدك؟", s1Sub:"الوصول إلى الشخص المناسب في الجامعة.",
   swap:"تبديل شعبة", need:"طلب مساعدة الآن", lost:"المفقودات",
   voiceTitle:"أو اطلب بصوتك", micBtn:"اضغط وتحدّث", micListening:"جارٍ الاستماع… تحدّث الآن",
-  micExample:"مثال: أريد الانتقال من <bdi dir=\"ltr\">L02</bdi> إلى <bdi dir=\"ltr\">L01</bdi> في <bdi dir=\"ltr\">AI&nbsp;418</bdi>",
+  micExample:"مثال: أريد الانتقال من <bdi dir=\"ltr\">L01</bdi> إلى <bdi dir=\"ltr\">L03</bdi> في <bdi dir=\"ltr\">CS&nbsp;201</bdi>",
   voiceSwitch:"الصوت", voiceOff:"الصوت متوقف. استخدم الأزرار أو النموذج.",
   noVoice:"الصوت متاح في متصفح Chrome. يمكن الكتابة هنا أو استخدام النموذج.",
   typeLabel:"أو اكتب طلبك", typeBtn:"تم",
@@ -160,7 +160,7 @@ const T = {
   soonTitle:"قريبًا", soonSub:"هذا الجزء من AroundU غير متاح في هذا النموذج. جرّب «تبديل شعبة».", home:"الرجوع إلى الرئيسية",
   s2Title:"تبديل شعبة", course:"المادة", mine:"شعبتي الحالية", want:"الشعبة المطلوبة",
   s2Note:"يظهر طلبك فقط للطلاب الذين يريدون التبديل المعاكس.", find:"البحث عن طلاب",
-  sameErr:"الشعبة الحالية والشعبة المطلوبة متطابقتان. يُرجى اختيار شعبة أخرى.",
+  sameErr:"الشعبة الحالية والشعبة المطلوبة متطابقتان. يُرجى اختيار شعبة أخرى.", choose:"اختر…", emptyErr:"يُرجى اختيار المادة والشعبتين.",
   remembered:"تمت التعبئة من طلبك الأخير.",
   s3Title:n=>n===1?"طالب واحد يريد هذا التبديل":"طالبان يريدان هذا التبديل",
   wants:(a,b)=>`يريد من ${a} إلى ${b}`, student:x=>`الطالب ${x==="A"?"أ":"ب"}`,
@@ -196,7 +196,7 @@ const T = {
 /* ---------- state ---------- */
 const S = {
   lang: load("lang","en"), screen:"S1", stack:[],
-  form: load("form",{course:"AI 418", mine:"L02", want:"L01"}), remembered: !!localGet("form"),
+  form: load("form",{course:"", mine:"", want:""}), remembered: !!localGet("form"),
   smart:true, why:false, voiceOn:true,
   voice:{state:"idle", heard:"", result:null},
   sameErr:false, msg:"", timer:null, flash:""
@@ -385,15 +385,15 @@ const SCREENS = {
    ${S.flash?`<p class="note" role="status">${S.flash}</p>`:""}`; },
  SOON(){ return `${topBar()}<h1 tabindex="-1">${t("soonTitle")}</h1><p class="sub">${t("soonSub")}</p>
    <button class="btn primary" type="button" onclick="home()">${t("home")}</button>`; },
- S2(){ const f=S.form, opt=(list,v)=>list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("");
+ S2(){ const f=S.form, opt=(list,v)=>`<option value="" ${v?"":"selected"} disabled>${t("choose")}</option>`+list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("");
    return `${topBar()}<h1 tabindex="-1">${t("s2Title")}</h1>
    ${S.remembered?`<p class="note">${t("remembered")}</p>`:""}
    <div class="field"><label for="c">${t("course")}</label><select id="c" dir="${S.lang==="ar"?"rtl":"ltr"}" onchange="S.form.course=this.value">${opt(["AI 418","CS 201","MATH 101"],f.course)}</select></div>
    <div class="field"><label for="m">${t("mine")}</label><select id="m" dir="${S.lang==="ar"?"rtl":"ltr"}" onchange="S.form.mine=this.value">${opt(["L01","L02","L03"],f.mine)}</select></div>
    <div class="field"><label for="w">${t("want")}</label><select id="w" dir="${S.lang==="ar"?"rtl":"ltr"}" onchange="S.form.want=this.value" ${S.sameErr?'aria-invalid="true" aria-describedby="werr"':""}>${opt(["L01","L02","L03"],f.want)}</select>
-     ${S.sameErr?`<p class="error-text" id="werr" role="alert">${I.warn}${t("sameErr")}</p>`:""}</div>
+     ${S.sameErr?`<p class="error-text" id="werr" role="alert">${I.warn}${S.sameErr==="empty"?t("emptyErr"):t("sameErr")}</p>`:""}</div>
    <p class="note">${t("s2Note")}</p>
-   <button class="btn primary" type="button" onclick="if(S.form.mine===S.form.want){S.sameErr=true;render();}else{save('form',S.form);S.remembered=true;go(hasMatches()?'S3':'S3-0');}">${t("find")}</button>
+   <button class="btn primary" type="button" onclick="if(!S.form.course||!S.form.mine||!S.form.want){S.sameErr='empty';render();}else if(S.form.mine===S.form.want){S.sameErr=true;render();}else{save('form',S.form);S.remembered=true;go(hasMatches()?'S3':'S3-0');}">${t("find")}</button>
    ${voicePanel()}`; },
  S3(){ const list=ordered(MATCHES);
    return `${topBar()}<h1 tabindex="-1">${t("s3Title")(2)}</h1>
