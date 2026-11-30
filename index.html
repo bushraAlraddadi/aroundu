@@ -69,6 +69,9 @@
   [dir="rtl"] .mic{padding:6px 8px 6px 18px}
   .mic .ring{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--main);display:flex;align-items:center;justify-content:center;flex:none}
   .mic.listening .ring{animation:pulse 1s infinite}
+  .vlang{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;font-size:14px}
+  .vlang button{border:1.5px solid var(--navy,#1E3A8A);background:#fff;color:#1E3A8A;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;min-height:36px}
+  .vlang button[aria-pressed="true"]{background:#1E3A8A;color:#fff}
   .mic[disabled]{background:#6B7280;border-color:#6B7280;cursor:not-allowed}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(227,178,60,.9)}100%{box-shadow:0 0 0 12px rgba(227,178,60,0)}}
   .typeit{display:flex;gap:8px}
@@ -99,8 +102,8 @@ const T = {
   brand:"AroundU", langBtn:"عربي", langLabel:"عربي، عرض الصفحة بالعربي", back:"Back",
   s1Title:"What do you need?", s1Sub:"Find the right person on campus.",
   swap:"Swap a section", need:"Need something now", lost:"Lost & found",
-  voiceTitle:"Or just say it", micBtn:"Tap and say what you need", micListening:"Listening… speak now",
-  micExample:'Example: "I want to move from L01 to L03 in CS 201"',
+  voiceTitle:"Or just say it", micBtn:"Tap and say what you need", micListening:"Listening… tap here when you finish",
+  micExample:'Say the course and both sections, for example: "I\'m in CS 201, section L01, and I want L03". You can say "L01", "L zero one" or "section 1".', vlang:"Speak in:",
   voiceSwitch:"Voice", voiceOff:"Voice is off. Use the buttons or the form.",
   noVoice:"Voice works in Chrome. You can type it here or use the form.",
   typeLabel:"Or type it", typeBtn:"Go",
@@ -147,8 +150,8 @@ const T = {
   brand:"AroundU", langBtn:"English", langLabel:"English, show this page in English", back:"رجوع",
   s1Title:"كيف نساعدك؟", s1Sub:"الوصول إلى الشخص المناسب في الجامعة.",
   swap:"تبديل شعبة", need:"طلب مساعدة الآن", lost:"المفقودات",
-  voiceTitle:"أو اطلب بصوتك", micBtn:"اضغط وتحدّث", micListening:"جارٍ الاستماع… تحدّث الآن",
-  micExample:"مثال: أريد الانتقال من <bdi dir=\"ltr\">L01</bdi> إلى <bdi dir=\"ltr\">L03</bdi> في <bdi dir=\"ltr\">CS&nbsp;201</bdi>",
+  voiceTitle:"أو اطلب بصوتك", micBtn:"اضغط وتحدّث", micListening:"جارٍ الاستماع… اضغط هنا عند الانتهاء",
+  micExample:"اذكر المادة والشعبتين، مثل: في <bdi dir=\"ltr\">CS&nbsp;201</bdi> من <bdi dir=\"ltr\">L01</bdi> إلى <bdi dir=\"ltr\">L03</bdi>.<br>يمكن قول <bdi dir=\"ltr\">L01</bdi> أو الشعبة 1 أو الشعبة الأولى.", vlang:"لغة التحدث:",
   voiceSwitch:"الصوت", voiceOff:"الصوت متوقف. استخدم الأزرار أو النموذج.",
   noVoice:"الصوت متاح في متصفح Chrome. يمكن الكتابة هنا أو استخدام النموذج.",
   typeLabel:"أو اكتب طلبك", typeBtn:"تم",
@@ -197,7 +200,7 @@ const T = {
 const S = {
   lang: "en", screen:"S1", stack:[],
   form: {course:"", mine:"", want:""}, remembered: false,
-  smart:true, why:false, voiceOn:true,
+  smart:true, why:false, voiceOn:true, vlang:null,
   voice:{state:"idle", heard:"", result:null},
   sameErr:false, msg:"", timer:null, flash:""
 };
@@ -226,54 +229,136 @@ function ordered(list){
 }
 
 /* ---------- AI layer 1: voice / typed command ---------- */
+function normText(raw){
+  let s=" "+String(raw).toLowerCase()
+    .replace(/[٠-٩]/g,d=>AR_DIGITS.indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[ً-ْـ]/g,"")            /* harakat, tatweel */
+    .replace(/[أإآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+    .replace(/[.,،؛;:؟?!"'“”‘’«»()\[\]]/g," ").replace(/[-_/]/g," ")+" ";
+  /* glued forms: l02, lo2, l-02, ل02, ال02 */
+  s=s.replace(/(^|\s)(l|el|ل|ال)o?(\d)/g,"$1$2 $3").replace(/(\d)([a-z؀-ۿ])/g,"$1 $2").replace(/([a-z])(\d)/g,"$1 $2");
+  /* attached Arabic prefixes: للشعبه / للاولي / لل01 -> الى ... ; بالشعبه -> ب الشعبه */
+  s=s.replace(/(^|\s)لل(?=\S)/g,"$1الي ال").replace(/(^|\s)وال(?=\S)/g,"$1و ال").replace(/(^|\s)بال(?=\S)/g,"$1ب ال");
+  return s.replace(/\s+/g," ");
+}
+const NUMW={ /* words that are always numbers */
+  "zero":0,"oh":0,"صفر":0,"زيرو":0,
+  "one":1,"won":1,"first":1,"1st":1,"واحد":1,"وحده":1,"ون":1,"الاولي":1,"اولي":1,"الاول":1,"اول":1,
+  "two":2,"second":2,"2nd":2,"اثنين":2,"اثنان":2,"ثنين":2,"ثنتين":2,"الثانيه":2,"ثانيه":2,"الثاني":2,"ثاني":2,
+  "three":3,"third":3,"3rd":3,"tree":3,"ثلاثه":3,"ثلاث":3,"ثلاثة":3,"ثري":3,"تري":3,"الثالثه":3,"ثالثه":3,"الثالث":3,"ثالث":3
+};
+/* words that are numbers only right after a section word */
+const NUMW_AFTER={"to":2,"too":2,"tu":2,"tow":2,"تو":2,"o":0,"او":0,"won":1};
+const SECW="section|sections|sec|secton|lab|class|group|شعبه|الشعبه|شعبتي|سكشن|السكشن|لاب|المجموعه|l|el|ell|elle|al|ل|ال|ايل";
+function parseCourse(s){
+  const C=[
+    {code:"AI 418", re:[/(^|\s)(a\s?i|ai|eye|اي\s?اي|ايه\s?اي|اي\s?ايه|ايه\s?ايه|ذكاء\s?اصطناعي)?\s*4\s*1\s*8(?=\s)/,
+                         /four\s(one\s)?eighteen|four\s(one|1)\s(eight|8)|اربع\s?مي?ه\s?و\s?ثمان?\s?(طعش|عشر)|اربعمائه\s?و\s?ثمانيه\s?عشر|اربعمي?ه\s?و\s?ثمن?طعش/]},
+    {code:"CS 201", re:[/(^|\s)(c\s?s|cs|see\s?s|سي\s?اس|سي\s?ايس)?\s*2\s*0\s*1(?=\s)/, /(c\s?s|cs|سي\s?اس)\s(two\s(oh|zero|o)\s(one|1)|two\shundred\s(and\s)?one)|مي?تين\s?و\s?واحد|مئتين\s?و\s?واحد/]},
+    {code:"MATH 101",re:[/(^|\s)(math|maths|ماث|رياضيات|الرياضيات)?\s*1\s*0\s*1(?=\s)/, /(math|maths|ماث|رياضيات)\s(one\s(oh|zero|o)\s(one|1)|one\shundred\s(and\s)?one)|مي?ه\s?و\s?واحد|مائه\s?و\s?واحد/]}
+  ];
+  for(const c of C){ for(const r of c.re){ const m=s.match(r); if(m) return {code:c.code, s:s.replace(r," COURSE ")}; } }
+  /* course named without its number */
+  if(/(^|\s)(ai|a\si|ذكاء\s?اصطناعي)(\s|$)/.test(s)) return {code:"AI 418", s:s.replace(/(^|\s)(ai|a\si|ذكاء\s?اصطناعي)(?=\s|$)/," COURSE ")};
+  if(/(^|\s)(cs|c\ss|سي\s?اس)(\s|$)/.test(s)) return {code:"CS 201", s:s.replace(/(^|\s)(cs|c\ss|سي\s?اس)(?=\s|$)/," COURSE ")};
+  if(/(^|\s)(math|maths|ماث|رياضيات|الرياضيات)(\s|$)/.test(s)) return {code:"MATH 101", s:s.replace(/(^|\s)(math|maths|ماث|رياضيات|الرياضيات)(?=\s|$)/," COURSE ")};
+  return {code:null, s};
+}
+const MINE_RE=/^و?(from|in|im in|i am in|i m in|currently|currently in|my section is|my section|i have|have|من|في|انا في|حاليا في|حاليا|شعبتي|عندي|مسجل في|مسجله في)$/;
+const WANT_RE=/^و?(to|into|want|wanna|want to go to|move to|switch to|change to|go to|need|for|الي|ل|لـ|ابي|ابغي|ابغا|ابغى|اريد|ودي|احول|احول الي|انتقل|انتقل الي|اروح|اروح الي|اروح ل|ابي اروح|ابي انتقل|ابغي انتقل|بدالها|مكانها)$/;
 function parseCommand(raw){
-  let s = " "+raw.replace(/[٠-٩]/g,d=>AR_DIGITS.indexOf(d)).replace(/[.,،؟?!]/g," ").replace(/\s+/g," ").trim()+" ";
-  let course=null;
-  const CRS=/(a\s*i|اي\s*اي|إي\s*آي|ايه\s*آي|إيه\s*آي|اي\s*آي|ايه\s*اي)?\s*-?\s*4\s*1\s*8/ig;
-  if(CRS.test(s)||/أربعمية\s*وثمنطعش|اربعمية\s*وثمنطعش|four\s*eighteen/i.test(s)) course="AI 418";
-  s = s.replace(CRS," COURSE ").replace(/four\s*eighteen/ig," COURSE ");
-  const W={"one":1,"won":1,"1st":1,"first":1,"two":2,"to":2,"too":2,"2nd":2,"second":2,"three":3,"3rd":3,"third":3,
-           "واحد":1,"وحدة":1,"الأولى":1,"الاولى":1,"أولى":1,"اولى":1,"اثنين":2,"إثنين":2,"ثنتين":2,"الثانية":2,"ثانية":2,"ثلاثة":3,"ثلاث":3,"الثالثة":3};
-  const WORDS="one|won|1st|first|two|to|too|2nd|second|three|3rd|third|واحد|وحدة|الأولى|الاولى|أولى|اولى|اثنين|إثنين|ثنتين|الثانية|ثانية|ثلاثة|ثلاث|الثالثة";
-  const ZERO="(?:0|o|oh|zero|صفر)";
-  /* "section two", "شعبة اثنين", "الشعبة الثانية" */
-  s = s.replace(new RegExp("(?:الشعبة|شعبة|شعبه|section|sections|lab|سكشن)\\s*(?:"+ZERO+"\\s*)?("+WORDS+")(?=\\s)","ig"),(m,w)=>" L0"+W[w.toLowerCase()]+" ");
-  s = s.replace(new RegExp("(?:الشعبة|شعبة|شعبه|section|sections|lab|سكشن)\\s*(?:"+ZERO+"\\s*)?([1-3])(?!\\d)","ig")," L0$1 ");
-  /* "L02", "LO2", "L 0 2", "L zero two", "el two", "ال 02" */
-  s = s.replace(new RegExp("(?:\\bL|\\bl|\\bel|\\bell|إل|ال|أل|ل)\\s*-?\\s*(?:"+ZERO+"\\s*-?\\s*)?([1-3])(?!\\d)","gi")," L0$1 ");
-  s = s.replace(/(?:^|\s)(الأولى|الاولى|الثانية|الثالثة)(?=\s)/g,(m,w)=>" L0"+W[w]+" ");
-  s = s.replace(new RegExp("(?:\\bL|\\bl|\\bel|\\bell)\\s*-?\\s*(?:"+ZERO+"\\s*)?(one|won|two|too|three)\\b","ig"),(m,w)=>" L0"+W[w.toLowerCase()]+" ");
-  const toks=[]; const re=/L0([1-3])/g; let m;
-  while((m=re.exec(s))){ const before=s.slice(Math.max(0,m.index-16),m.index).toLowerCase();
+  let s=normText(raw);
+  const c=parseCourse(s); const course=c.code; s=c.s;
+  const w=s.trim().split(" ");
+  const toks=[];
+  const isSec=x=>new RegExp("^("+SECW+")$").test(x);
+  const numOf=(x,afterSec)=>{ if(/^[0-3]$/.test(x)) return +x; if(/^0[1-3]$/.test(x)) return +x[1];
+    if(x in NUMW) return NUMW[x]; if(afterSec && x in NUMW_AFTER) return NUMW_AFTER[x]; return null; };
+  for(let i=0;i<w.length;i++){
+    let j=i, sec=false;
+    while(j<w.length && isSec(w[j])){ sec=true; j++; }
+    if(j>=w.length) break;
+    let n=numOf(w[j],sec);
+    if(n===0 && j+1<w.length){ const n2=numOf(w[j+1],true); if(n2) { n=n2; j++; } else n=null; }
+    if(!n || n>3){ continue; }
+    /* a bare number counts only with a section word or a from/to word before it */
+    const FILL=/^(COURSE|course|the|a|an|my|section|sections|الشعبه|شعبه|مادة|ماده|the)$/;
+    const prev=w.slice(Math.max(0,i-6),i).filter(x=>!FILL.test(x)).slice(-4).join(" ");
+    const roleWant=WANT_RE.test(prev.split(" ").slice(-3).join(" "))||WANT_RE.test(prev.split(" ").slice(-2).join(" "))||WANT_RE.test(prev.split(" ").slice(-1).join(" "));
+    const roleMine=MINE_RE.test(prev.split(" ").slice(-3).join(" "))||MINE_RE.test(prev.split(" ").slice(-2).join(" "))||MINE_RE.test(prev.split(" ").slice(-1).join(" "));
+    if(!sec && !roleWant && !roleMine) continue;
+    /* closest role word wins */
     let role=null;
-    if(/(إلى|الى|لـ|to|into|for|أبي|ابي|ابغى|أبغى|want|أريد|اريد)\s*$/.test(before)) role="want";
-    if(/(من|from|in|i'm in|i am in|أنا في|انا في|شعبتي)\s*$/.test(before)) role="mine";
-    toks.push({sec:"L0"+m[1], role}); }
+    for(let k=1;k<=3 && !role;k++){ const tail=prev.split(" ").slice(-k).join(" ");
+      if(WANT_RE.test(tail)) role="want"; else if(MINE_RE.test(tail)) role="mine"; }
+    toks.push({sec:"L0"+n, role}); i=j;
+  }
   let mine=null, want=null;
-  toks.forEach(k=>{ if(k.role==="mine"&&!mine) mine=k.sec; else if(k.role==="want"&&!want) want=k.sec; });
-  toks.forEach(k=>{ if(!k.role){ if(!mine) mine=k.sec; else if(!want && k.sec!==mine) want=k.sec; } });
+  toks.forEach(k=>{ if(k.role==="mine"&&!mine) mine=k.sec; else if(k.role==="want"&&!want&&k.sec!==mine) want=k.sec; });
+  toks.forEach(k=>{ if(!k.role){ if(!mine && k.sec!==want) mine=k.sec; else if(!want && k.sec!==mine) want=k.sec; } });
   if(!mine && !want && !course) return null;
   return {course, mine, want};
 }
+function scoreParse(r){ return r ? (r.course?1:0)+(r.mine?1:0)+(r.want?1:0) : -1; }
 
-let recog=null;
+let recog=null, vTimer=null, vHard=null, vText="", vAlts=[], vStopped=false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function vClear(){ clearTimeout(vTimer); clearTimeout(vHard); }
 function startVoice(){
+  if(S.voice.state==="listening"){ stopVoice(); return; }   /* second tap = done */
   if(!SR){ S.voice={state:"unsupported",heard:"",result:null}; render(); return; }
   try{
-    recog = new SR(); recog.lang = S.lang==="ar" ? "ar-SA" : "en-US";
-    recog.interimResults=false; recog.maxAlternatives=1;
-    recog.onresult = e => handleHeard(e.results[0][0].transcript);
-    recog.onerror = e => { const k=(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture")?"errMic":(e.error==="network"?"errNet":(e.error==="no-speech"?"errSilent":null)); S.voice={state:"notunderstood",heard:"",result:null,err:k}; render(); };
-    recog.onend = () => { if(S.voice.state==="listening"){ S.voice={state:"notunderstood",heard:"",result:null,err:"errSilent"}; render(); } };
-    S.voice={state:"listening",heard:"",result:null}; render(); recog.start();
+    vText=""; vAlts=[]; vStopped=false; vClear();
+    recog = new SR(); recog.lang = (S.vlang||S.lang)==="ar" ? "ar-SA" : "en-US";
+    recog.continuous=true; recog.interimResults=true; recog.maxAlternatives=5;
+    recog.onresult = e => {
+      let fin=[], interim="";
+      for(let i=0;i<e.results.length;i++){
+        const res=e.results[i];
+        if(res.isFinal){ fin.push(Array.from(res).map(a=>a.transcript)); }
+        else interim+=" "+res[0].transcript;
+      }
+      /* build up to 5 candidate sentences: alternative k of every final part */
+      const n=Math.max(1,...fin.map(f=>f.length));
+      vAlts=[]; for(let k=0;k<n;k++) vAlts.push((fin.map(f=>f[Math.min(k,f.length-1)]).join(" ")+" "+interim).trim());
+      vText=vAlts[0]||interim.trim();
+      const live=document.getElementById("vlive"); if(live) live.textContent=vText;
+      /* stop by itself after a short pause, once something was heard */
+      clearTimeout(vTimer); vTimer=setTimeout(stopVoice, 2200);
+      /* if a full request was heard, finish straight away */
+      if(scoreParse(parseCommand(vText))===3 && fin.length){ clearTimeout(vTimer); vTimer=setTimeout(stopVoice,700); }
+    };
+    recog.onerror = e => {
+      if(e.error==="aborted") return;
+      if(e.error==="no-speech" && vText) return;
+      const k=(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture")?"errMic":(e.error==="network"?"errNet":(e.error==="no-speech"?"errSilent":null));
+      if(k && !vText){ vClear(); S.voice={state:"notunderstood",heard:"",result:null,err:k}; render(); }
+    };
+    recog.onend = () => {
+      if(S.voice.state!=="listening") return;
+      /* some phones end on their own after a pause: if nothing usable yet, keep listening */
+      if(!vStopped && !vText && Date.now()-S.voice.t0<9000){ try{ recog.start(); return; }catch(err){} }
+      finishVoice();
+    };
+    S.voice={state:"listening",heard:"",result:null,t0:Date.now()}; render(); recog.start();
+    vHard=setTimeout(stopVoice, 15000);                         /* never listen for more than 15 s */
+    vTimer=setTimeout(()=>{ if(!vText) stopVoice(); }, 9000);    /* nothing at all after 9 s */
   }catch(err){ S.voice={state:"unsupported",heard:"",result:null}; render(); }
 }
-function handleHeard(text){
-  const r = parseCommand(text);
+function stopVoice(){ vStopped=true; vClear(); try{ recog && recog.stop(); }catch(e){} setTimeout(()=>{ if(S.voice.state==="listening") finishVoice(); }, 1200); }
+function finishVoice(){
+  vClear();
+  if(!vText){ S.voice={state:"notunderstood",heard:"",result:null,err:"errSilent"}; render(); announce(t("errSilent")); return; }
+  let best=vText, bestR=parseCommand(vText);
+  vAlts.forEach(a=>{ const r=parseCommand(a); if(scoreParse(r)>scoreParse(bestR)){ best=a; bestR=r; } });
+  handleHeard(best, bestR);
+}
+function handleHeard(text, pre){
+  const r = pre!==undefined ? pre : parseCommand(text);
   S.voice = r ? {state:"confirm",heard:text,result:r} : {state:"notunderstood",heard:text,result:null};
   render(); announce(r ? t("didYouMean") : t("notUnderstood"));
 }
+
 function voiceYes(){
   const r=S.voice.result;
   S.form={course:r.course||S.form.course, mine:r.mine||S.form.mine, want:r.want||S.form.want};
@@ -300,7 +385,7 @@ function go(screen, push=true){
 }
 function back(){ clearTimeout(S.timer); const p=S.stack.pop(); if(p){ S.screen=p; S.voice.state="idle"; render(true);} }
 function home(){ S.stack=[]; go("S1",false); }
-function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
+function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; S.vlang=null; vClear(); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
 function announce(msg){ const l=document.getElementById("live"); l.textContent=""; setTimeout(()=>l.textContent=msg,50); }
 
 /* ---------- icons ---------- */
@@ -352,6 +437,10 @@ function voicePanel(){
     <div class="row"><strong>${t("voiceTitle")}</strong>${sw}</div>
     <button type="button" class="mic ${listening?"listening":""}" onclick="startVoice()" ${listening?'aria-pressed="true"':""}>
       <span class="ring">${I.mic}</span><span>${listening?t("micListening"):t("micBtn")}</span></button>
+    ${listening?`<p class="note" aria-live="polite"><strong>${t("heard")}</strong> <bdi dir="auto" id="vlive">${vText||"…"}</bdi></p>`:""}
+    <div class="vlang" role="group" aria-label="${t("vlang")}"><span>${t("vlang")}</span>
+      <button type="button" lang="en" aria-pressed="${(S.vlang||S.lang)==="en"}" onclick="S.vlang='en';if(S.voice.state==='listening'){try{recog.abort()}catch(e){};S.voice.state='idle'};render()">English</button>
+      <button type="button" lang="ar" aria-pressed="${(S.vlang||S.lang)==="ar"}" onclick="S.vlang='ar';if(S.voice.state==='listening'){try{recog.abort()}catch(e){};S.voice.state='idle'};render()">العربية</button></div>
     <p class="note">${t("micExample")}</p>
     <form class="typeit" onsubmit="event.preventDefault();const v=this.q.value.trim();if(v)handleHeard(v);">
       <label class="sr" for="q">${t("typeLabel")}</label>
