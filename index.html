@@ -69,9 +69,6 @@
   [dir="rtl"] .mic{padding:6px 8px 6px 18px}
   .mic .ring{width:42px;height:42px;border-radius:50%;background:#fff;color:var(--main);display:flex;align-items:center;justify-content:center;flex:none}
   .mic.listening .ring{animation:pulse 1s infinite}
-  .vlang{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;font-size:14px}
-  .vlang button{border:1.5px solid var(--navy,#1E3A8A);background:#fff;color:#1E3A8A;border-radius:999px;padding:6px 12px;font:inherit;font-weight:600;cursor:pointer;min-height:36px}
-  .vlang button[aria-pressed="true"]{background:#1E3A8A;color:#fff}
   .mic[disabled]{background:#6B7280;border-color:#6B7280;cursor:not-allowed}
   @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(227,178,60,.9)}100%{box-shadow:0 0 0 12px rgba(227,178,60,0)}}
   .typeit{display:flex;gap:8px}
@@ -200,7 +197,7 @@ const T = {
 const S = {
   lang: "en", screen:"S1", stack:[],
   form: {course:"", mine:"", want:""}, remembered: false,
-  smart:true, why:false, voiceOn:true, vlang:null,
+  smart:true, why:false, voiceOn:true,
   voice:{state:"idle", heard:"", result:null},
   sameErr:false, msg:"", timer:null, flash:""
 };
@@ -301,6 +298,7 @@ function parseCommand(raw){
 }
 function scoreParse(r){ return r ? (r.course?1:0)+(r.mine?1:0)+(r.want?1:0) : -1; }
 
+const vLang = () => S.lang;
 let recog=null, vTimer=null, vHard=null, vText="", vAlts=[], vStopped=false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function vClear(){ clearTimeout(vTimer); clearTimeout(vHard); }
@@ -309,7 +307,7 @@ function startVoice(){
   if(!SR){ S.voice={state:"unsupported",heard:"",result:null}; render(); return; }
   try{
     vText=""; vAlts=[]; vStopped=false; vClear();
-    recog = new SR(); recog.lang = (S.vlang||S.lang)==="ar" ? "ar-SA" : "en-US";
+    recog = new SR(); recog.lang = vLang()==="ar" ? "ar-SA" : "en-US";
     recog.continuous=true; recog.interimResults=true; recog.maxAlternatives=5;
     recog.onresult = e => {
       let fin=[], interim="";
@@ -385,7 +383,7 @@ function go(screen, push=true){
 }
 function back(){ clearTimeout(S.timer); const p=S.stack.pop(); if(p){ S.screen=p; S.voice.state="idle"; render(true);} }
 function home(){ S.stack=[]; go("S1",false); }
-function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; S.vlang=null; vClear(); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
+function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; vClear(); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
 function announce(msg){ const l=document.getElementById("live"); l.textContent=""; setTimeout(()=>l.textContent=msg,50); }
 
 /* ---------- icons ---------- */
@@ -438,9 +436,6 @@ function voicePanel(){
     <button type="button" class="mic ${listening?"listening":""}" onclick="startVoice()" ${listening?'aria-pressed="true"':""}>
       <span class="ring">${I.mic}</span><span>${listening?t("micListening"):t("micBtn")}</span></button>
     ${listening?`<p class="note" aria-live="polite"><strong>${t("heard")}</strong> <bdi dir="auto" id="vlive">${vText||"…"}</bdi></p>`:""}
-    <div class="vlang" role="group" aria-label="${t("vlang")}"><span>${t("vlang")}</span>
-      <button type="button" lang="en" aria-pressed="${(S.vlang||S.lang)==="en"}" onclick="S.vlang='en';if(S.voice.state==='listening'){try{recog.abort()}catch(e){};S.voice.state='idle'};render()">English</button>
-      <button type="button" lang="ar" aria-pressed="${(S.vlang||S.lang)==="ar"}" onclick="S.vlang='ar';if(S.voice.state==='listening'){try{recog.abort()}catch(e){};S.voice.state='idle'};render()">العربية</button></div>
     <p class="note">${t("micExample")}</p>
     <form class="typeit" onsubmit="event.preventDefault();const v=this.q.value.trim();if(v)handleHeard(v);">
       <label class="sr" for="q">${t("typeLabel")}</label>
