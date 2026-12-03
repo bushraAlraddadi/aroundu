@@ -45,6 +45,10 @@
   .tag{display:inline-block;font-size:13px;font-weight:700;color:var(--main);background:#E8EDF8;
     border-radius:8px;padding:3px 8px;align-self:flex-start}
   .note{font-size:15px;color:var(--muted);line-height:1.5;margin:0}
+  .howto{margin:14px 0 0;padding:12px 14px;background:#FFF7E0;border-inline-start:5px solid var(--gold);border-radius:10px;color:var(--ink,#1F2430);font-size:17px;line-height:1.55}
+  .howto p{margin:0} .howto .howto-h{font-weight:800;color:var(--main);margin-bottom:4px;font-size:17px}
+  .note.warn{margin-top:10px;color:var(--busy);font-weight:600}
+  .demand{font-size:14px;color:var(--muted);margin-top:2px}
   .summary{font-weight:700;font-size:15px}
   label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
   select,textarea,input[type=text]{width:100%;min-height:48px;border:1.5px solid #8C8574;border-radius:10px;
@@ -100,7 +104,7 @@ const T = {
   s1Title:"What do you need?", s1Sub:"Find the right person on campus.",
   swap:"Swap a section", need:"Need something now", lost:"Lost & found",
   voiceTitle:"Or just say it", micBtn:"Tap and say what you need", micListening:"Listening… tap here when you finish",
-  micExample:'Say the course and both sections, for example: "I\'m in CS 201, section L01, and I want L03". You can say "L01", "L zero one" or "section 1".', vlang:"Speak in:",
+  micExample:'Say the course and both sections, in your own words. Example: <b>"I\'m in CS 201, section L01, and I want L03"</b>. You can say "L01", "L zero one" or "section 1".', vlang:"Speak in:",
   voiceSwitch:"Voice", voiceOff:"Voice is off. Use the buttons or the form.",
   noVoice:"Voice works in Chrome. You can type it here or use the form.",
   typeLabel:"Or type it", typeBtn:"Go",
@@ -116,7 +120,7 @@ const T = {
   remembered:"Filled from your last request.",
   s3Title:n=>n===1?"1 student wants this swap":`${n} students want this swap`,
   wants:(a,b)=>`wants ${a} → ${b}`, student:x=>`Student ${x}`,
-  free:"Free now", busy:t=>`Busy until ${t}`, fast:"Usually replies within an hour", slow:"Usually replies within a few hours",
+  free:"Free now", demand:"2 other students asked for this swap today", fastNote:"Free swaps can go fast. If someone gets this one first, we will tell you straight away and show you the next student.", howTo:"How to say it", busy:t=>`Busy until ${t}`, fast:"Usually replies within an hour", slow:"Usually replies within a few hours",
   ask:x=>`Ask Student ${x} to swap`, similar:"Similar match",
   smart:"Smart order", why:"Why this order?",
   whyOn:"Smart order puts first the student most likely to answer soon: free now, replies fast, same campus. Turn it off to see the newest requests first.",
@@ -148,7 +152,7 @@ const T = {
   s1Title:"كيف نساعدك؟", s1Sub:"الوصول إلى الشخص المناسب في الجامعة.",
   swap:"تبديل شعبة", need:"طلب مساعدة الآن", lost:"المفقودات",
   voiceTitle:"أو اطلب بصوتك", micBtn:"اضغط وتحدّث", micListening:"جارٍ الاستماع… اضغط هنا عند الانتهاء",
-  micExample:"اذكر المادة والشعبتين، مثل: في <bdi dir=\"ltr\">CS&nbsp;201</bdi> من <bdi dir=\"ltr\">L01</bdi> إلى <bdi dir=\"ltr\">L03</bdi>.<br>يمكن قول <bdi dir=\"ltr\">L01</bdi> أو الشعبة 1 أو الشعبة الأولى.", vlang:"لغة التحدث:",
+  micExample:"اذكر المادة والشعبتين بأسلوبك، بالفصحى أو بالعامية. مثال: <b>في <bdi dir=\"ltr\">CS&nbsp;201</bdi> من <bdi dir=\"ltr\">L01</bdi> إلى <bdi dir=\"ltr\">L03</bdi></b>.<br>يمكن قول <bdi dir=\"ltr\">L01</bdi> أو الشعبة 1 أو الشعبة الأولى.", vlang:"لغة التحدث:",
   voiceSwitch:"الصوت", voiceOff:"الصوت متوقف. استخدم الأزرار أو النموذج.",
   noVoice:"الصوت متاح في متصفح Chrome. يمكن الكتابة هنا أو استخدام النموذج.",
   typeLabel:"أو اكتب طلبك", typeBtn:"تم",
@@ -164,7 +168,7 @@ const T = {
   remembered:"تمت التعبئة من طلبك الأخير.",
   s3Title:n=>n===1?"طالب واحد يريد هذا التبديل":"طالبان يريدان هذا التبديل",
   wants:(a,b)=>`يريد من ${a} إلى ${b}`, student:x=>`الطالب ${x==="A"?"أ":"ب"}`,
-  free:"متاح الآن", busy:t=>`مشغول حتى ${t}`, fast:"يرد عادةً خلال ساعة", slow:"يرد عادةً خلال ساعات",
+  free:"متاح الآن", demand:"طلب طالبان آخران هذا التبديل اليوم", fastNote:"قد يُؤخذ التبديل بسرعة. إذا سبقك طالب آخر، نخبرك فورًا ونعرض لك الطالب التالي.", howTo:"كيف تقولها", busy:t=>`مشغول حتى ${t}`, fast:"يرد عادةً خلال ساعة", slow:"يرد عادةً خلال ساعات",
   ask:x=>`طلب التبديل`, similar:"مطابقة مشابهة",
   smart:"الترتيب الذكي", why:"لماذا هذا الترتيب؟",
   whyOn:"يعرض الترتيب الذكي أولًا الطالب الأقرب للرد بسرعة: متاح الآن، ويرد بسرعة، ومن الحرم نفسه. عند إيقافه تظهر الطلبات الأحدث أولًا.",
@@ -436,7 +440,7 @@ function voicePanel(){
     <button type="button" class="mic ${listening?"listening":""}" onclick="startVoice()" ${listening?'aria-pressed="true"':""}>
       <span class="ring">${I.mic}</span><span>${listening?t("micListening"):t("micBtn")}</span></button>
     ${listening?`<p class="note" aria-live="polite"><strong>${t("heard")}</strong> <bdi dir="auto" id="vlive">${vText||"…"}</bdi></p>`:""}
-    <p class="note">${t("micExample")}</p>
+    <div class="howto"><p class="howto-h">${t("howTo")}</p><p>${t("micExample")}</p></div>
     <form class="typeit" onsubmit="event.preventDefault();const v=this.q.value.trim();if(v)handleHeard(v);">
       <label class="sr" for="q">${t("typeLabel")}</label>
       <input type="text" id="q" name="q" placeholder="${t("typeLabel")}" autocomplete="off">
@@ -452,6 +456,7 @@ function matchCard(m, f){
   return `<div class="card">
     <h2 class="who">${t("student")(m.id)} · ${t("wants")(code(f.want),code(f.mine))}</h2>
     ${status}
+    ${m.free?`<div class="demand">${t("demand")}</div>`:""}
     <div class="meta">${m.fastReply?t("fast"):t("slow")}</div>
     ${m.similar?`<span class="tag">${t("similar")}</span>`:""}
     <button class="btn primary" type="button" ${S.lang==="ar"?`aria-label="طلب التبديل من ${t("student")(m.id)}"`:""} onclick="go('S4${m.id}')">${t("ask")(m.id)}</button>
@@ -533,7 +538,8 @@ function askScreen(x){ const f=S.form; if(!S.msg) S.msg=t("msg")(f.course,f.mine
   return `${topBar()}<h1 tabindex="-1">${t("s4Title")(x)}</h1>
    <div class="field"><label for="msg">${t("msgLabel")}</label><textarea id="msg" oninput="S.msg=this.value">${S.msg}</textarea></div>
    <button class="btn primary" type="button" onclick="go('S4${x}-W')">${t("send")}</button>
-   <p class="note">${t("s4Note")}</p>`; }
+   <p class="note">${t("s4Note")}</p>
+   <p class="note warn">${t("fastNote")}</p>`; }
 function waitScreen(x){ return `${topBar()}<h1 tabindex="-1">${t("sentTitle")}</h1><p class="sub">${t("waiting")(x)}</p>
    <div class="card">${pathLine()}<div class="status" style="color:var(--muted)"><span class="spinner" aria-hidden="true"></span>${t("pending")}</div></div>
    <button class="btn secondary" type="button" onclick="clearTimeout(S.timer);S.stack.pop();S.screen='S3';S.flash='';render(true);announce(t('canceled'))">${t("cancel")}</button>
