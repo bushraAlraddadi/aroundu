@@ -98,6 +98,8 @@
 
 <script>
 /* ---------- text in both languages ---------- */
+const ARL={A:"أ",B:"ب",C:"ج",D:"د"};
+
 const T = {
  en:{
   brand:"AroundU", langBtn:"عربي", langLabel:"عربي، عرض الصفحة بالعربي", back:"Back",
@@ -119,6 +121,9 @@ const T = {
   sameErr:"Your section and the section you want are the same. Choose a different one.", choose:"Choose…", emptyErr:"Please choose the course and both sections.",
   remembered:"Filled from your last request.",
   s3Title:n=>n===1?"1 student wants this swap":`${n} students want this swap`,
+  same:"Same campus", otherCampus:"Other campus",
+  demoNote:"Prototype: the students are sample data, and nothing is really sent.",
+  otherLangTry:l=>l==="ar"?"Try speaking English":"Try speaking Arabic", manyFails:"Voice is not working well on this device. You can type it in one sentence instead.", typeInstead:"Type it instead", listenIn:l=>l==="ar"?"Listening for Arabic":"Listening for English", voicePrivacy:"Your browser's speech service turns your voice into text. AroundU does not record or keep your voice.",
   wants:(a,b)=>`wants ${a} → ${b}`, student:x=>`Student ${x}`,
   free:"Free now", demand:"2 other students asked for this swap today", fastNote:"Free swaps can go fast. If someone gets this one first, we will tell you straight away and show you the next student.", howTo:"How to say it", busy:t=>`Busy until ${t}`, fast:"Usually replies within an hour", slow:"Usually replies within a few hours",
   ask:x=>`Ask Student ${x} to swap`, similar:"Similar match",
@@ -133,7 +138,7 @@ const T = {
   sentTitle:"Request sent", waiting:x=>`Waiting for Student ${x} to reply…`, pending:"Pending · sent just now",
   cancel:"Cancel request", sentNote:"We will notify you when they reply. Only they see this request.",
   e1Tag:"Swap no longer available", e1Title:"This swap was just taken by another student.",
-  e1Sub:"Student B still wants the same swap.", other:"See other matches", saved:"Your course and sections are saved.",
+  e1Sub:x=>`Student ${x} still wants the same swap.`, other:"See other matches", saved:"Your course and sections are saved.",
   s5Title:"Swap agreed", accepted:t=>`Noura accepted your request at ${t}.`,
   you:(a,b)=>`You: ${a} → ${b}`, with:(a,b)=>`With: Noura · ${a} → ${b}`,
   nextStep:"Next step: go with Noura to the Registration office to update both sections.", msgNoura:"Message Noura",
@@ -166,8 +171,11 @@ const T = {
   s2Note:"يظهر طلبك فقط للطلاب الذين يريدون التبديل المعاكس.", find:"البحث عن طلاب",
   sameErr:"الشعبة الحالية والشعبة المطلوبة متطابقتان. يُرجى اختيار شعبة أخرى.", choose:"اختر…", emptyErr:"يُرجى اختيار المادة والشعبتين.",
   remembered:"تمت التعبئة من طلبك الأخير.",
-  s3Title:n=>n===1?"طالب واحد يريد هذا التبديل":"طالبان يريدان هذا التبديل",
-  wants:(a,b)=>`يريد من ${a} إلى ${b}`, student:x=>`الطالب ${x==="A"?"أ":"ب"}`,
+  s3Title:n=>n===1?"طالب واحد يريد هذا التبديل":n===2?"طالبان يريدان هذا التبديل":`${num(n)} طلاب يريدون هذا التبديل`,
+  same:"من الحرم نفسه", otherCampus:"من حرم آخر",
+  demoNote:"نموذج تجريبي: الطلاب بيانات تجريبية، ولا يُرسل أي طلب فعليًا.",
+  otherLangTry:l=>l==="ar"?"جرّب التحدث بالإنجليزية":"جرّب التحدث بالعربية", manyFails:"يبدو أن الصوت لا يعمل جيدًا على هذا الجهاز. يمكنك كتابة طلبك في جملة واحدة بدلًا من ذلك.", typeInstead:"اكتب طلبك بدلًا من ذلك", listenIn:l=>l==="ar"?"الاستماع بالعربية":"الاستماع بالإنجليزية", voicePrivacy:"يحوّل متصفحك صوتك إلى نص عبر خدمة الكلام الخاصة به. لا يسجّل <bdi dir=\"ltr\">AroundU</bdi> صوتك ولا يحفظه.",
+  wants:(a,b)=>`يريد من ${a} إلى ${b}`, student:x=>`الطالب ${ARL[x]}`,
   free:"متاح الآن", demand:"طلب طالبان آخران هذا التبديل اليوم", fastNote:"قد يُؤخذ التبديل بسرعة. إذا سبقك طالب آخر، نخبرك فورًا ونعرض لك الطالب التالي.", howTo:"كيف تقولها", busy:t=>`مشغول حتى ${t}`, fast:"يرد عادةً خلال ساعة", slow:"يرد عادةً خلال ساعات",
   ask:x=>`طلب التبديل`, similar:"مطابقة مشابهة",
   smart:"الترتيب الذكي", why:"لماذا هذا الترتيب؟",
@@ -175,13 +183,13 @@ const T = {
   whyOff:"الترتيب الذكي متوقف. تظهر الطلبات الأحدث أولًا.",
   orderOn:"يظهر أولًا الطلاب الأقرب للرد بسرعة.", orderOff:"تظهر الطلبات الأحدث أولًا.",
   path:(c,a,b)=>`${c} · من ${a} إلى ${b}`,
-  s4Title:x=>`طلب التبديل من ${x==="A"?"الطالب أ":"الطالب ب"}`, msgLabel:"الرسالة (قابلة للتعديل)",
+  s4Title:x=>`طلب التبديل من الطالب ${ARL[x]}`, msgLabel:"الرسالة (قابلة للتعديل)",
   msg:(c,a,b)=>`مرحبًا، أنا في شعبة ${a} من ${c} وأرغب في الانتقال إلى ${b}. لاحظت أنك تريد العكس، هل نتبادل؟`,
   send:"إرسال الطلب", s4Note:"يصل الطلب مباشرة، وليس في مجموعة. تظهر شعبتك فقط، دون اسمك، حتى تتم الموافقة.",
-  sentTitle:"تم إرسال الطلب", waiting:x=>`بانتظار رد ${x==="A"?"الطالب أ":"الطالب ب"}…`, pending:"قيد الانتظار · أُرسل الآن",
+  sentTitle:"تم إرسال الطلب", waiting:x=>`بانتظار رد الطالب ${ARL[x]}…`, pending:"قيد الانتظار · أُرسل الآن",
   cancel:"إلغاء الطلب", sentNote:"سيصلك إشعار عند الرد. لا يرى الطلب غير الطالب المعني.",
   e1Tag:"التبديل لم يعد متاحًا", e1Title:"تم أخذ هذا التبديل من طالب آخر قبل قليل.",
-  e1Sub:"الطالب ب ما زال يريد التبديل نفسه.", other:"عرض المطابقات الأخرى", saved:"تم حفظ المادة والشعب.",
+  e1Sub:x=>`الطالب ${ARL[x]} ما زال يريد التبديل نفسه.`, other:"عرض المطابقات الأخرى", saved:"تم حفظ المادة والشعب.",
   s5Title:"تم الاتفاق على التبديل", accepted:t=>`وافقت نورة على طلبك الساعة ${t}.`,
   you:(a,b)=>`أنت: من ${a} إلى ${b}`, with:(a,b)=>`مع: نورة · من ${a} إلى ${b}`,
   nextStep:"الخطوة التالية: مراجعة مكتب التسجيل مع نورة لتحديث الشعبتين.", msgNoura:"مراسلة نورة",
@@ -217,9 +225,12 @@ const code = s => `<bdi dir="ltr">${s}</bdi>`;   /* course codes stay left to ri
 
 /* ---------- AI layer 2: adaptive order ---------- */
 const MATCHES = [
-  {id:"A", free:true,  busyUntil:null,    fastReply:true,  sameCampus:true,  postedMinAgo:25},
-  {id:"B", free:false, busyUntil:"12:00", fastReply:false, sameCampus:true,  postedMinAgo:10}
+  {id:"A", free:true,  busyUntil:null,    fastReply:true,  sameCampus:true,  postedMinAgo:25},  /* score 6 */
+  {id:"B", free:false, busyUntil:"12:00", fastReply:false, sameCampus:true,  postedMinAgo:10},  /* score 1 */
+  {id:"C", free:true,  busyUntil:null,    fastReply:false, sameCampus:true,  postedMinAgo:40},  /* score 4 */
+  {id:"D", free:false, busyUntil:"11:30", fastReply:true,  sameCampus:false, postedMinAgo:5}    /* score 2 */
 ];
+function rest(){ return ordered(MATCHES).filter(m=>m.id!=="A"); }  /* A was taken (E1) */
 function hasMatches(){ return S.form.course==="AI 418"; }
 function score(m){ return (m.free?3:0) + (m.fastReply?2:0) + (m.sameCampus?1:0); }
 function ordered(list){
@@ -302,7 +313,12 @@ function parseCommand(raw){
 }
 function scoreParse(r){ return r ? (r.course?1:0)+(r.mine?1:0)+(r.want?1:0) : -1; }
 
-const vLang = () => S.lang;
+let vRec=null;                       /* speech language chosen with "Try speaking …"; null = page language */
+const vLang = () => vRec || S.lang;
+let vFails=0;                         /* failed voice tries in a row */
+function voiceFail(){ vFails++; }
+function tryOtherLang(){ vRec = vLang()==="ar" ? "en" : "ar"; startVoice(); }
+function typeInstead(){ S.voice={state:"idle",heard:"",result:null}; render(); const q=document.getElementById("q"); if(q) q.focus(); }
 let recog=null, vTimer=null, vHard=null, vText="", vAlts=[], vStopped=false;
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 function vClear(){ clearTimeout(vTimer); clearTimeout(vHard); }
@@ -334,7 +350,7 @@ function startVoice(){
       if(e.error==="aborted") return;
       if(e.error==="no-speech" && vText) return;
       const k=(e.error==="not-allowed"||e.error==="service-not-allowed"||e.error==="audio-capture")?"errMic":(e.error==="network"?"errNet":(e.error==="no-speech"?"errSilent":null));
-      if(k && !vText){ vClear(); S.voice={state:"notunderstood",heard:"",result:null,err:k}; render(); }
+      if(k && !vText){ vClear(); voiceFail(); S.voice={state:"notunderstood",heard:"",result:null,err:k}; render(); }
     };
     recog.onend = () => {
       if(S.voice.state!=="listening") return;
@@ -350,13 +366,14 @@ function startVoice(){
 function stopVoice(){ vStopped=true; vClear(); try{ recog && recog.stop(); }catch(e){} setTimeout(()=>{ if(S.voice.state==="listening") finishVoice(); }, 1200); }
 function finishVoice(){
   vClear();
-  if(!vText){ S.voice={state:"notunderstood",heard:"",result:null,err:"errSilent"}; render(); announce(t("errSilent")); return; }
+  if(!vText){ voiceFail(); S.voice={state:"notunderstood",heard:"",result:null,err:"errSilent"}; render(); announce(t("errSilent")); return; }
   let best=vText, bestR=parseCommand(vText);
   vAlts.forEach(a=>{ const r=parseCommand(a); if(scoreParse(r)>scoreParse(bestR)){ best=a; bestR=r; } });
-  handleHeard(best, bestR);
+  handleHeard(best, bestR, true);
 }
-function handleHeard(text, pre){
+function handleHeard(text, pre, fromVoice){
   const r = pre!==undefined ? pre : parseCommand(text);
+  if(fromVoice){ if(r) vFails=0; else voiceFail(); }
   S.voice = r ? {state:"confirm",heard:text,result:r} : {state:"notunderstood",heard:text,result:null};
   render(); announce(r ? t("didYouMean") : t("notUnderstood"));
 }
@@ -380,14 +397,14 @@ function go(screen, push=true){
   clearTimeout(S.timer);
   if(push && S.screen!==screen) S.stack.push(S.screen);
   S.screen=screen; S.why=false; S.sameErr=false; S.flash="";
-  if(screen==="S4A"||screen==="S4B") S.msg="";
+  if(/^S4[A-D]$/.test(screen)) S.msg="";
   render(true);
   if(screen==="S4A-W") S.timer=setTimeout(()=>go("E1"),3000);
-  if(screen==="S4B-W") S.timer=setTimeout(()=>go("S5"),3000);
+  if(/^S4[B-D]-W$/.test(screen)) S.timer=setTimeout(()=>go("S5"),3000);
 }
 function back(){ clearTimeout(S.timer); const p=S.stack.pop(); if(p){ S.screen=p; S.voice.state="idle"; render(true);} }
 function home(){ S.stack=[]; go("S1",false); }
-function toggleLang(){ S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; vClear(); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
+function toggleLang(){ vRec=null; S.msg="";S.chat="";S.reg=""; S.lang = S.lang==="en"?"ar":"en"; vClear(); if(recog){try{recog.abort()}catch(e){}} if(S.voice.state==="listening") S.voice.state="idle"; render(true); }
 function announce(msg){ const l=document.getElementById("live"); l.textContent=""; setTimeout(()=>l.textContent=msg,50); }
 
 /* ---------- icons ---------- */
@@ -427,10 +444,16 @@ function voicePanel(){
     body=`<div class="dialog" role="alert">
       <p class="alert">${I.warn}<span>${v.err?t(v.err):t("notUnderstood")}</span></p>
       ${v.heard?`<p class="note">${t("heard")} <bdi dir="auto">${v.heard.replace(/([A-Za-z]+)\s+(\d+)/g,"$1\u00a0$2")}</bdi></p>`:""}
+      ${vFails>=2?`<p class="note warn">${t("manyFails")}</p>`:""}
       <div class="btnrow">
-        <button class="btn primary" type="button" onclick="startVoice()">${t("tryAgain")}</button>
+        ${vFails>=2
+          ? `<button class="btn primary" type="button" onclick="typeInstead()">${t("typeInstead")}</button>
+             <button class="btn secondary" type="button" onclick="startVoice()">${t("tryAgain")}</button>`
+          : `<button class="btn primary" type="button" onclick="startVoice()">${t("tryAgain")}</button>`}
         <button class="btn secondary" type="button" onclick="S.voice.state='idle';go('S2')">${t("useForm")}</button>
-      </div></div>`;
+      </div>
+      ${v.err==="errMic"||v.err==="errNet"?"":`<button class="btn link" type="button" onclick="tryOtherLang()">${t("otherLangTry")(vLang())}</button>`}
+      </div>`;
   } else if(v.state==="unsupported"){
     body=`<p class="note" role="status">${t("noVoice")}</p>`;
   }
@@ -439,6 +462,7 @@ function voicePanel(){
     <div class="row"><strong>${t("voiceTitle")}</strong>${sw}</div>
     <button type="button" class="mic ${listening?"listening":""}" onclick="startVoice()" ${listening?'aria-pressed="true"':""}>
       <span class="ring">${I.mic}</span><span>${listening?t("micListening"):t("micBtn")}</span></button>
+    ${listening && vRec && vRec!==S.lang?`<p class="note">${t("listenIn")(vRec)}</p>`:""}
     ${listening?`<p class="note" aria-live="polite"><strong>${t("heard")}</strong> <bdi dir="auto" id="vlive">${vText||"…"}</bdi></p>`:""}
     <div class="howto"><p class="howto-h">${t("howTo")}</p><p>${t("micExample")}</p></div>
     <form class="typeit" onsubmit="event.preventDefault();const v=this.q.value.trim();if(v)handleHeard(v);">
@@ -446,6 +470,7 @@ function voicePanel(){
       <input type="text" id="q" name="q" placeholder="${t("typeLabel")}" autocomplete="off">
       <button type="submit">${t("typeBtn")}</button>
     </form>
+    <p class="note" style="font-size:13px;margin-top:8px">${t("voicePrivacy")}</p>
     ${body}
   </section>`;
 }
@@ -457,7 +482,7 @@ function matchCard(m, f){
     <h2 class="who">${t("student")(m.id)} · ${t("wants")(code(f.want),code(f.mine))}</h2>
     ${status}
     ${m.free?`<div class="demand">${t("demand")}</div>`:""}
-    <div class="meta">${m.fastReply?t("fast"):t("slow")}</div>
+    <div class="meta">${m.fastReply?t("fast"):t("slow")} · ${m.sameCampus?t("same"):t("otherCampus")}</div>
     ${m.similar?`<span class="tag">${t("similar")}</span>`:""}
     <button class="btn primary" type="button" ${S.lang==="ar"?`aria-label="طلب التبديل من ${t("student")(m.id)}"`:""} onclick="go('S4${m.id}')">${t("ask")(m.id)}</button>
   </div>`;
@@ -469,12 +494,9 @@ const SCREENS = {
  S1(){ return `${topBar(false)}
    <h1 tabindex="-1">${t("s1Title")}</h1><p class="sub">${t("s1Sub")}</p>
    <button class="btn primary" type="button" onclick="go('S2')">${t("swap")}</button>
-   <button class="btn secondary" type="button" onclick="go('SOON')">${t("need")}</button>
-   <button class="btn secondary" type="button" onclick="go('SOON')">${t("lost")}</button>
    ${voicePanel()}
-   ${S.flash?`<p class="note" role="status">${S.flash}</p>`:""}`; },
- SOON(){ return `${topBar()}<h1 tabindex="-1">${t("soonTitle")}</h1><p class="sub">${t("soonSub")}</p>
-   <button class="btn primary" type="button" onclick="home()">${t("home")}</button>`; },
+   ${S.flash?`<p class="note" role="status">${S.flash}</p>`:""}
+   <p class="note" style="margin-top:16px">${t("demoNote")}</p>`; },
  S2(){ const f=S.form, opt=(list,v)=>`<option value="" ${v?"":"selected"}>${t("choose")}</option>`+list.map(x=>`<option value="${x}" ${x===v?"selected":""}>${x}</option>`).join("");
    return `${topBar()}<h1 tabindex="-1">${t("s2Title")}</h1>
    ${S.remembered?`<p class="note">${t("remembered")}</p>`:""}
@@ -486,7 +508,7 @@ const SCREENS = {
    <button class="btn primary" type="button" onclick="if(!S.form.course||!S.form.mine||!S.form.want){S.sameErr='empty';render();}else if(S.form.mine===S.form.want){S.sameErr=true;render();}else{go(hasMatches()?'S3':'S3-0');}">${t("find")}</button>
    ${voicePanel()}`; },
  S3(){ const list=ordered(MATCHES);
-   return `${topBar()}<h1 tabindex="-1">${t("s3Title")(2)}</h1>
+   return `${topBar()}<h1 tabindex="-1">${t("s3Title")(list.length)}</h1>
    <div class="row">
      <button type="button" class="switch" role="switch" aria-checked="${S.smart}" onclick="S.smart=!S.smart;render();announce(S.smart?t('orderOn'):t('orderOff'))"><span class="track"><span class="knob"></span></span><span>${t("smart")}</span></button>
      <button type="button" class="btn link" style="width:auto" aria-expanded="${S.why}" onclick="S.why=!S.why;render()">${t("why")}</button>
@@ -495,17 +517,17 @@ const SCREENS = {
    ${list.map(m=>matchCard(m,S.form)).join("")}
    <p class="note">${S.smart?t("orderOn"):t("orderOff")}</p>
    ${pathLine()}`; },
- S4A(){ return askScreen("A"); }, S4B(){ return askScreen("B"); },
- "S4A-W"(){ return waitScreen("A"); }, "S4B-W"(){ return waitScreen("B"); },
- E1(){ const f=S.form, b=MATCHES[1];
+ S4A(){ return askScreen("A"); }, S4B(){ return askScreen("B"); }, S4C(){ return askScreen("C"); }, S4D(){ return askScreen("D"); },
+ "S4A-W"(){ return waitScreen("A"); }, "S4B-W"(){ return waitScreen("B"); }, "S4C-W"(){ return waitScreen("C"); }, "S4D-W"(){ return waitScreen("D"); },
+ E1(){ const f=S.form, b=rest()[0];
    return `${topBar()}
    <p class="alert" role="alert">${I.warn}<span>${t("e1Tag")}</span></p>
-   <h1 tabindex="-1">${t("e1Title")}</h1><p class="sub">${t("e1Sub")}</p>
+   <h1 tabindex="-1">${t("e1Title")}</h1><p class="sub">${t("e1Sub")(b.id)}</p>
    ${matchCard({...b,similar:false},f)}
    <button class="btn secondary" type="button" onclick="go('S3-B')">${t("other")}</button>
    <p class="note">${t("saved")}</p>`; },
- "S3-B"(){ return `${topBar()}<h1 tabindex="-1">${t("s3Title")(1)}</h1>
-   ${matchCard({...MATCHES[1],similar:false},S.form)}${pathLine()}`; },
+ "S3-B"(){ const l=rest(); return `${topBar()}<h1 tabindex="-1">${t("s3Title")(l.length)}</h1>
+   ${l.map(m=>matchCard({...m,similar:false},S.form)).join("")}${pathLine()}`; },
  S5(){ const f=S.form; return `${topBar(false)}
    <h1 tabindex="-1"><span class="ok" aria-hidden="true">✓ </span>${t("s5Title")}</h1>
    <p class="sub">${t("accepted")(num("12:05"))}</p>
